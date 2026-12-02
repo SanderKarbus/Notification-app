@@ -545,3 +545,18 @@ meeldetuletuse kuupäeva/kellaaja väljale eesti keele lokaadi (`et-EE`).
 Androidi build õnnestus. Brauseri, Androidi ja iOS-i automaattestides läbisid
 tagasi-navigeerimise ning detailvaate testid; ühes iOS-i aeglase võrgu testis
 esines ajastuse kõikumine.
+
+02.12.2026 parandas rakenduse teavituste seadeid ja Androidi rakenduse ikooni:
+
+- „Märguanded” küsib nüüd Androidi teavituste luba ning kuvab loa hetkeseisu;
+- sündmuste meeldetuletuste valik salvestub rakenduse sulgemisel ning selle
+  väljalülitamine tühistab juba ajastatud meeldetuletused;
+- uudiste ja uute sündmuste push-teavitused on märgitud tulevaseks, sest nende
+  saatmine suletud rakendusse vajab serveripoolset lahendust;
+- asendasin Capacitori vaikeikooni Mulgi vapiga. Esimene ikooniversioon oli
+  launcher'is liiga suur; vähendasin ja tsentreerisin ikooni Androidi
+  adaptiivse ikooni turvaala järgi ning uuendasin ka vanemate Androidi
+  versioonide ikoonisuurused;
+- uuendatud APK on failis `downloads/Mulgi-valla-Android-test.apk`.
+
+Kõik 51 Playwrighti testi läbisid ning Androidi APK build õnnestus.
