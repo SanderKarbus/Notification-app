@@ -510,53 +510,124 @@ rakenduses nähtavad. Lisasin järjestikused päringupunktid 21 päeva tagasi ku
 
 
 
-Leitud probleem! 
+25.11.2026 — sündmuste andmed, filtrid ja testimine
+---------------------------------------------------
 
-KONTROLLI!!! Sündmused ei kuva kõik --- probleem võib seisneda ürituste kategoriseerimises, 
-kategooriate teisendamisel läheb mitme kategooriaga sündmuste info kaduma. 
-Kontrolli JSON-ist categories välja
-SAMUTI "KÕIK" kategooria peaks ikkagi näitama kõiki üritusi, ilma categories välja lugemata
+Sündmuste vaates puudusid mõned Kultuurikava sündmused või ei ilmunud need
+õige kategooria filtris. Kontrollisin Kultuurikava vastuse toor-JSON-i ning
+leidsin, et ühe sündmuse `categories` väli võib sisaldada mitut kategooriat.
+Näiteks „Mulgi Pudru festival” kuulus nii kategooriasse „Mess ja laat” kui ka
+kategooriasse „Rahvakultuur”. Varasem teisendus säilitas ainult esimese
+kategooria, mistõttu teise kategooria filter ei leidnud sündmust.
 
-25.11.2026 kontrollisin Kultuurikava API toor-JSON-i. Näiteks „Mulgi Pudru
-festival” tagastas kategooriad „Mess ja laat” ning „Rahvakultuur”. Rakendus
-kasutas seni ainult esimest kategooriat, mistõttu teise kategooria filter ei
-leidnud seda sündmust. Muutsin kategooriate teisenduse mitut kategooriat
-säilitavaks ning jätsin „Kõik” filtri kategooriate olemasolust sõltumatuks.
-Kategooriata sündmus paigutatakse jätkuvalt „Varia” alla. Lisasin automaattesti
-mitme kategooria ja puuduva kategooria juhtudele.
+Muutsin andmete teisenduse nii, et iga sündmuse kõik kategooriad säilivad.
+Sündmus kuvatakse kõigis talle määratud kategooriates ning „Kõik” filter ei
+sõltu kategooriavälja olemasolust. Puuduva või sobimatu kategooriaga sündmus
+saab jätkuvalt varukategooria „Varia”. Lisasin regressioonikontrollid nii
+mitme kategooriaga kui ka kategooriata sündmusele.
 
-25.11.2026 pikendasin Kultuurikava ajaloolist sündmuste kontrollpäringut
-31 päeva taha. Kontrollisin API-st, et 25.10.2026 päring säilitab sündmuse
-„Mõnus sahin sammudes” tegeliku 26.10.2026 alguse. Määrasin kasutaja valitud
-meeldetuletuse kuupäeva/kellaaja väljale eesti keele lokaadi (`et-EE`).
+Kultuurikava widget tagastas ühe päringu kohta piiratud arvu sündmusi.
+Seetõttu ei piisanud ühest päringust, et kuvada nii möödunud kui ka kaugema
+tulevikuga sündmusi. Rakendus teeb nüüd päringuid mitme kuupäeva alusel,
+ühendab tulemused sündmuse ID järgi ja eemaldab duplikaadid. Sama ID-ga
+vastuste algus- ja lõppajad ühendatakse, et päringute kattuvus ei kaotaks
+sündmuse tegelikku kestust.
 
-02.12.2026 parandas kasutusmugavust:
+Käimasolevate sündmuste puhul nihutas Kultuurikava API mõnikord alguskuupäeva
+päringu kuupäeva järgi. Kasutaja tõi näiteks sündmuse „Mõnus sahin sammudes”,
+mille tegelik algus oli 26. oktoober, kuid rakendus näitas hilisemat kuupäeva.
+Pikendasin ajaloolise kontrollpäringu 31 päevani ning kontrollisin API-st, et
+25. oktoobri päring toob esile tegeliku algusaja. Meeldetuletuse enda aja
+valimise väljale määrasin eesti lokaadi (`et-EE`).
 
-- eemaldasin sündmuse detailvaatest eraldiseisva „Tagasi” nupu ning lisasin
-  Androidi süsteemi tagasi-nupu toe. Eelmisele vaatele minnakse WebView
-  ajaloos tagasi; avalehelt väljub süsteemi tagasi-nupp rakendusest;
-- peitsin sündmuse tehnilise tüübi („Ühepäevane”, „Mitmepäevane” või
-  „Pikaajaline”) detailvaatest; kuupäev jääb nähtavale;
-- teavitasin, et uudiste märguannete lüliti salvestab praegu ainult
-  kasutaja valiku. Uudiste push-teavitused jäid kasutaja soovil hilisemaks,
-  sest suletud rakendusse saatmiseks on vaja Firebase'i ja serveripoolset
-  saatjat.
+Lõin eraldi Playwrighti testikomplekti kaustas `Demo testija`. Testid
+kasutavad kontrollitud API-vastuseid ja fikstuure, et tulemus ei sõltuks
+Kultuurikava või valla veebiserveri hetkeolekust. Testiprofiilid katavad
+Chromiumi töölauavaate ning Pixel 5 ja iPhone 13 emulatsiooniprofiilid.
+Kontrollide hulka kuuluvad andmete laadimine, filtrid, detailvaated,
+kuupäevavahemikud, tühi sisu, API vead, aeglane või puuduv internet ning
+meeldetuletuse kasutusvoog. See automatiseerimine kontrollib rakenduse
+käitumist eri vaateprofiilides, kuid ei asenda päris Androidi/iOS-i
+operatsioonisüsteemi versioonide ega füüsiliste seadmete testimist.
+Testide käivitamise käsk on `cd "Demo testija"; npm test`. Esialgses
+testikomplektis läbisid kõik 39 testi.
 
-Androidi build õnnestus. Brauseri, Androidi ja iOS-i automaattestides läbisid
-tagasi-navigeerimise ning detailvaate testid; ühes iOS-i aeglase võrgu testis
-esines ajastuse kõikumine.
+Selle etapi tulemusena avaldasin testimiseks Androidi APK faili
+`downloads/Mulgi-valla-Android-test.apk`. Kuna GitHubi repositoorium on
+privaatne, vajab juhendaja faili allalaadimiseks repositooriumi ligipääsu.
 
-02.12.2026 parandas rakenduse teavituste seadeid ja Androidi rakenduse ikooni:
+02.12.2026 — Androidi navigeerimine ja sündmuse detailvaade
+-----------------------------------------------------------
 
-- „Märguanded” küsib nüüd Androidi teavituste luba ning kuvab loa hetkeseisu;
-- sündmuste meeldetuletuste valik salvestub rakenduse sulgemisel ning selle
-  väljalülitamine tühistab juba ajastatud meeldetuletused;
-- uudiste ja uute sündmuste push-teavitused on märgitud tulevaseks, sest nende
-  saatmine suletud rakendusse vajab serveripoolset lahendust;
-- asendasin Capacitori vaikeikooni Mulgi vapiga. Esimene ikooniversioon oli
-  launcher'is liiga suur; vähendasin ja tsentreerisin ikooni Androidi
-  adaptiivse ikooni turvaala järgi ning uuendasin ka vanemate Androidi
-  versioonide ikoonisuurused;
-- uuendatud APK on failis `downloads/Mulgi-valla-Android-test.apk`.
+Eemaldasin sündmuse detailvaatest eraldi „Tagasi” nupu, sest Androidi
+kasutaja ootab tagasi liikumist telefoni süsteeminupult või -liigutuselt.
+Ühendasin Capacitori rakenduse sündmuse WebView ajalooga: kui rakendusel on
+eelmine vaade, liigutakse sinna tagasi; avalehelt tagasi vajutades suletakse
+rakendus tavapäraselt. Muudatus kasutab Capacitori App pluginat.
 
-Kõik 51 Playwrighti testi läbisid ning Androidi APK build õnnestus.
+Peitsin detailvaatest tehnilise sündmusetüübi („Ühepäevane”,
+„Mitmepäevane” või „Pikaajaline”), sest kasutaja jaoks on oluline sündmuse
+kuupäevavahemik, mitte selle sisemine liigitus. Kuupäeva kuvamine jäi alles.
+Lisasin kontrollid, mis veenduvad, et kuupäevad on näha ja tüübisilt ei ilmu.
+
+02.12.2026 — teavituste seaded ja meeldetuletused
+-------------------------------------------------
+
+Seadete ülevaatus näitas, et osa lüliteid muutis ainult oma välimust ega
+juhtinud päris funktsiooni. „Märguanded” ei küsinud telefoni luba ning
+sündmuste meeldetuletuste seadistus ei püsinud rakenduse sulgemisel.
+Parandasin seadete käitumist:
+
+- „Märguanded” küsib nüüd Androidi teavituste luba, kuvab telefoni loa
+  hetkeseisu ning kontrollib seda uuesti, kui kasutaja rakendusse naaseb;
+- sündmuste meeldetuletuste valik salvestub lokaalselt ja piirab, kas
+  sündmuse detailvaatest saab uut meeldetuletust ajastada;
+- meeldetuletuste väljalülitamisel tühistatakse juba ajastatud kohalikud
+  teavitused; kasutaja saab valiku uuesti sisse lülitada;
+- „Olulised teadaanded” ja „Uued sündmused” ei ole enam näilised lülitid.
+  Need on märgitud tulevikufunktsioonina, sest uudiste ja uute sündmuste
+  teavitamine rakenduse suletud olekus vajab serveripoolset saatjat ning
+  push-teavituste teenust. Kasutaja oli need teavitused varem hilisemaks
+  jätnud.
+
+Lisasin testid, mis kontrollivad loa küsimist, meeldetuletuse valiku säilimist
+pärast taasavamist, ajastatud teavituste tühistamist ning seda, et
+väljalülitatud funktsioon ei ajasta uut meeldetuletust.
+
+02.12.2026 — Androidi rakenduse ikoon ja testversiooni avaldamine
+-----------------------------------------------------------------
+
+Asendasin Capacitori vaikeikooni olemasoleva Mulgi vapiga. Esimene versioon
+kasutas vappi launcher'i ikoonipinnal liiga suurelt, mistõttu see ei mahtunud
+Androidi adaptiivse ikooni turvaalasse. Korrigeerisin Androidi ressursse:
+
+- pärandikoonid skaleeritakse nüüd proportsionaalselt ja tsentreeritult
+  80% ikoonipinnast;
+- adaptiivse ikooni esiplaan kasutab 68% pinda, et Androidi mask ei lõikaks
+  vappi servadest;
+- genereeritakse kõik vajalikud tihedused, nii tavalisele kui ka ümarale
+  launcher'i ikoonile; adaptiivse ikooni taust sobitatakse vapi tumesinisega.
+
+Ehitasin Androidi debug-APK uuesti ja uuendasin faili
+`downloads/Mulgi-valla-Android-test.apk`. APK kontroll näitas, et selles on
+Androidi teavituste luba ja adaptiivse ikooni ressursid. Uus versioon on
+GitHubis commit'is `a0be513`. Viimast APK-d ei paigaldatud füüsilisse
+telefoni, sest ADB ei tuvastanud selle tööetapi ajal ühendatud seadet.
+
+Kontrolli tulemus: kõik 51 Playwrighti testi läbisid kolmes seadistatud
+projektis ning Androidi APK build õnnestus. APK on testversioon; selle
+kontroll ei tähenda veel füüsilise telefoni ega kõigi Androidi/iOS-i
+versioonide ühilduvust. Töö etapid on GitHubis jälgitavad commit'idega
+`43f0234` (Androidi tagasi-navigeerimine ja detailvaade), `1085464`
+(teavituste seaded ja esimene ikooniversioon) ning `a0be513`
+(ikooni suuruse korrigeerimine ja APK uuendus).
+
+Jätkuvad või tegemata tööd
+-------------------------
+
+- uudiste ja uute sündmuste automaatseid push-teavitusi pole veel rakendatud;
+- viimase ikoonimuudatuse visuaalne kontroll tuleb teha füüsilises telefonis;
+- kujunduse varasem kontrollnimekiri (fondisuurused, tekstikaalud, vahed,
+  ikoonistiil ja väikese teksti loetavus) on endiselt lõpetamata;
+- eraldi allkirjastatud väljalaske-APK ja laiem päris seadmete/OS-versioonide
+  testimine vajavad järgmist tööetappi.
