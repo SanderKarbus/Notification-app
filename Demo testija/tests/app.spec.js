@@ -57,10 +57,32 @@ test.describe("NotificationAPPi põhivood", () => {
     await openApp(page);
     await page.locator("#homeFeed .feed-item").first().click();
     await expect(page.locator('[data-screen="detail"].is-active h1')).toHaveText("Oluline veeavarii teade");
-    await page.locator("#detailBack").click();
+    await expect(page.locator("#detailBack")).toHaveCount(0);
+    await page.goBack();
+    await expect(page.locator('[data-screen="home"].is-active')).toBeVisible();
     await page.locator("#homeEvents .event-card").click();
     await expect(page.locator('[data-screen="detail"].is-active')).toContainText("Tulevane spordipäev");
     await expect(page.locator(".reminder-button")).toBeVisible();
+  });
+
+  test("Androidi tagasi-nupp naaseb eelmisele vaatele ja väljub avalehelt", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.Capacitor = { isNativePlatform: () => true };
+      window.capacitorApp = {
+        App: {
+          addListener: (eventName, listener) => {
+            if (eventName === "backButton") window.__handleNativeBack = listener;
+          },
+          exitApp: () => { window.__nativeAppExited = true; }
+        }
+      };
+    });
+    await openApp(page);
+    await page.locator("#homeFeed .feed-item").first().click();
+    await page.evaluate(() => window.__handleNativeBack({ canGoBack: true }));
+    await expect(page.locator('[data-screen="home"].is-active')).toBeVisible();
+    await page.evaluate(() => window.__handleNativeBack({ canGoBack: false }));
+    await expect.poll(() => page.evaluate(() => window.__nativeAppExited)).toBe(true);
   });
 
   test("testib tühja sisu olekut", async ({ page }) => {
@@ -106,7 +128,8 @@ test.describe("NotificationAPPi põhivood", () => {
     await expect(page.locator("#eventList .event-date").nth(1)).toHaveText(/^\d{1,2}\.-\d{1,2}\. [a-zõäöü]+$/i);
     await expect(page.locator("#eventList .event-date").nth(2)).toHaveText(/^\d{1,2}\. [a-zõäöü]+ - \d{1,2}\. [a-zõäöü]+$/i);
     await page.locator("#eventList .event-item").first().click();
-    await expect(page.locator(".event-date-type")).toContainText("Tüüp: Ühepäevane");
+    await expect(page.locator(".event-date-type")).not.toContainText("Tüüp:");
+    await expect(page.locator(".event-date-type")).toContainText(/^\d{1,2}\. [a-zõäöü]+$/i);
   });
 
   test("Kõik näitab sündmusi sõltumata kategooriatest ja filtrid säilitavad mitu kategooriat", async ({ page }) => {

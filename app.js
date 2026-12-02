@@ -140,7 +140,7 @@ const renderDetail = (type, id) => {
       <h1>${escapeHtml(item.title)}</h1>
     </div>
     <div class="detail-card event-detail">
-      <p class="event-date-type"><strong>${escapeHtml(item.dateLabel)}</strong><br><span>Tüüp: ${escapeHtml(item.eventType)}</span></p>
+      <p class="event-date-type"><strong>${escapeHtml(item.dateLabel)}</strong></p>
       <p><strong>${escapeHtml(item.place)}</strong><br>${escapeHtml(item.time)}</p>
       <p>${escapeHtml(item.description)}</p>
       ${item.sourceUrl ? `<a class="source-link" href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener">Vaata sündmust Kultuurikavas</a>` : ""}
@@ -292,7 +292,14 @@ document.querySelector("#enableNotifications").addEventListener("click", () => {
 notificationsToggle.addEventListener("click", () => {
   setNotificationsEnabled(!notificationsToggle.classList.contains("is-on"));
 });
-document.querySelector("#detailBack").addEventListener("click", () => { window.location.hash = "home"; });
+const nativeAppPlugin = window.Capacitor?.isNativePlatform?.() ? window.capacitorApp?.App : null;
+nativeAppPlugin?.addListener("backButton", ({ canGoBack }) => {
+  if (canGoBack) {
+    window.history.back();
+    return;
+  }
+  nativeAppPlugin.exitApp();
+});
 document.querySelectorAll("[data-filter]").forEach((button) => button.addEventListener("click", () => {
   document.querySelectorAll("[data-filter]").forEach((item) => item.classList.toggle("is-selected", item === button));
   renderNoticeFilter(button.dataset.filter);

@@ -529,3 +529,19 @@ mitme kategooria ja puuduva kategooria juhtudele.
 31 päeva taha. Kontrollisin API-st, et 25.10.2026 päring säilitab sündmuse
 „Mõnus sahin sammudes” tegeliku 26.10.2026 alguse. Määrasin kasutaja valitud
 meeldetuletuse kuupäeva/kellaaja väljale eesti keele lokaadi (`et-EE`).
+
+02.12.2026 parandas kasutusmugavust:
+
+- eemaldasin sündmuse detailvaatest eraldiseisva „Tagasi” nupu ning lisasin
+  Androidi süsteemi tagasi-nupu toe. Eelmisele vaatele minnakse WebView
+  ajaloos tagasi; avalehelt väljub süsteemi tagasi-nupp rakendusest;
+- peitsin sündmuse tehnilise tüübi („Ühepäevane”, „Mitmepäevane” või
+  „Pikaajaline”) detailvaatest; kuupäev jääb nähtavale;
+- teavitasin, et uudiste märguannete lüliti salvestab praegu ainult
+  kasutaja valiku. Uudiste push-teavitused jäid kasutaja soovil hilisemaks,
+  sest suletud rakendusse saatmiseks on vaja Firebase'i ja serveripoolset
+  saatjat.
+
+Androidi build õnnestus. Brauseri, Androidi ja iOS-i automaattestides läbisid
+tagasi-navigeerimise ning detailvaate testid; ühes iOS-i aeglase võrgu testis
+esines ajastuse kõikumine.
