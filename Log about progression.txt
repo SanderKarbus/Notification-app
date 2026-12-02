@@ -622,11 +622,32 @@ versioonide ühilduvust. Töö etapid on GitHubis jälgitavad commit'idega
 (teavituste seaded ja esimene ikooniversioon) ning `a0be513`
 (ikooni suuruse korrigeerimine ja APK uuendus).
 
+02.12.2026 — ümara launcher'i ikooni järelparandus
+--------------------------------------------------
+
+Pärast APK paigaldamist kontrollis kasutaja ikooni telefonis ning teatas, et
+ringikujuline launcher lõikab vapikilbi ülaosa endiselt ära. Eelmine
+parandus oli vähendanud adaptiivset esiplaani, kuid `ic_launcher_round.png`
+kasutas endiselt kandilise ikooniga sama skaalat. Androidi launcher valis
+ümara ikooni jaoks selle eraldi ressursi, mistõttu vapi ülemised nurgad jäid
+ringmaski serva alla.
+
+Eraldasin ikoonivariantide skaalad: kandiline pärandikoon jääb 80% peale,
+ümar ikoon vähendati 64% peale ning adaptiivse ikooni esiplaan 60% peale.
+Vapi mõõtmed säilivad proportsionaalsena ja pilt paikneb keskel tumesinisel
+taustal. Kontrollisin genereeritud ümarat ikooni ringmaski eelvaatega; vapi
+ülaserv jäi tervenisti maski sisse.
+
+Ehitasin ikooniparandusega APK uuesti. Telefoni tuleb uus versioon veel
+paigaldada ja seal üle kontrollida, sest ringmaski paranduse järel ei ole
+füüsilise seadme kordustesti tehtud.
+
 Jätkuvad või tegemata tööd
 -------------------------
 
 - uudiste ja uute sündmuste automaatseid push-teavitusi pole veel rakendatud;
-- viimase ikoonimuudatuse visuaalne kontroll tuleb teha füüsilises telefonis;
+- ümara ikooni järelparandus tuleb pärast uue APK paigaldamist füüsilises
+  telefonis uuesti üle kontrollida;
 - kujunduse varasem kontrollnimekiri (fondisuurused, tekstikaalud, vahed,
   ikoonistiil ja väikese teksti loetavus) on endiselt lõpetamata;
 - eraldi allkirjastatud väljalaske-APK ja laiem päris seadmete/OS-versioonide
