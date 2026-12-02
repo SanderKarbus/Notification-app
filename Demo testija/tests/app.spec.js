@@ -21,6 +21,29 @@ async function mockApi(page, { notices = toWordPressNotices(), events = toEventP
   });
 }
 
+async function mockNativeNotifications(page) {
+  await page.addInitScript(() => {
+    window.Capacitor = { isNativePlatform: () => true };
+    window.capacitorLocalNotifications = {
+      LocalNotifications: {
+        areEnabled: async () => ({ value: localStorage.getItem("mock-notification-permission") === "true" }),
+        requestPermissions: async () => {
+          localStorage.setItem("mock-notification-permission", "true");
+          return { display: "granted" };
+        },
+        getPending: async () => ({ notifications: [{ id: 17 }] }),
+        cancel: async ({ notifications }) => {
+          localStorage.setItem("mock-cancelled-notifications", JSON.stringify(notifications));
+        },
+        createChannel: async () => {},
+        schedule: async () => {
+          localStorage.setItem("mock-reminder-scheduled", "true");
+        }
+      }
+    };
+  });
+}
+
 async function openApp(page, options, { expectData = true } = {}) {
   await mockApi(page, options);
   await page.goto("/index.html?notify-test=1#home");
@@ -159,16 +182,43 @@ test.describe("NotificationAPPi põhivood", () => {
     await expect(page.locator("#reminderCustomTime")).toHaveAttribute("lang", "et-EE");
   });
 
-  test("testib märguannete lülitamist ja rakenduse uuesti avamist", async ({ page }) => {
+  test("kontrollib telefoni teavituste luba ning sündmuste meeldetuletuste püsivust", async ({ page }) => {
+    await mockNativeNotifications(page);
     await openApp(page);
-    await page.locator("#enableNotifications").click();
+    await page.locator('[data-nav="settings"]').click();
+    await page.locator("#notificationPermissionButton").click();
     await expect(page.locator("#notificationCard")).toBeHidden();
+    await expect(page.locator("#notificationPermissionButton")).toBeDisabled();
     await page.reload();
     await expect(page.locator("#notificationCard")).toBeHidden();
     await page.locator('[data-nav="settings"]').click();
-    await page.locator("#notificationsToggle").click();
-    await page.locator('[data-nav="home"]').click();
-    await expect(page.locator("#notificationCard")).toBeVisible();
+    const reminders = page.locator("#eventRemindersToggle");
+    await reminders.click();
+    await expect(reminders).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("mock-cancelled-notifications"))).toBe('[{"id":17}]');
+    await page.reload();
+    await page.locator('[data-nav="settings"]').click();
+    await expect(page.locator("#eventRemindersToggle")).toHaveAttribute("aria-pressed", "false");
+    await page.locator("#eventRemindersToggle").click();
+    await expect(page.locator("#eventRemindersToggle")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("sündmuste ja uudiste märguanded on ausalt märgitud tulevaseks", async ({ page }) => {
+    await openApp(page);
+    await page.locator('[data-nav="settings"]').click();
+    await expect(page.getByText("Need teavitused pole veel saadaval. Uudiseid ja sündmusi näeb rakenduses.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Olulised teadaanded" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Uued sündmused" })).toHaveCount(0);
+  });
+
+  test("väljalülitatud sündmuste meeldetuletust ei ajastata", async ({ page }) => {
+    await mockNativeNotifications(page);
+    await page.addInitScript(() => localStorage.setItem("mulgi-app-event-reminders-enabled", "false"));
+    await openApp(page);
+    await page.locator("#homeEvents .event-card").click();
+    await page.locator(".reminder-button").click();
+    await expect(page.locator("#demoReminder")).toContainText("Meeldetuletused on välja lülitatud");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("mock-reminder-scheduled"))).toBeNull();
   });
 
   test("testib meeldetuletuse demo-teavitust", async ({ page }) => {

@@ -99,10 +99,18 @@
           <div><p class="eyebrow">Isiklikud valikud</p><h1>Seaded</h1></div>
         </div>
         <div class="settings-card">
-          <div class="setting-row"><div><strong>Märguanded</strong><small>Luba rakenduse märguanded ja meeldetuletused</small></div><button class="toggle" id="notificationsToggle" aria-label="Märguanded"></button></div>
-          <div class="setting-row"><div><strong>Olulised teadaanded</strong><small>Teavita mind kiireloomulisest infost</small></div><button class="toggle is-on" aria-label="Olulised teadaanded"></button></div>
-          <div class="setting-row"><div><strong>Uued sündmused</strong><small>Anna teada uutest valla sündmustest</small></div><button class="toggle is-on" aria-label="Uued sündmused"></button></div>
-          <div class="setting-row"><div><strong>Sündmuste meeldetuletused</strong><small>Meeldetuletus enne valitud sündmust</small></div><button class="toggle" aria-label="Sündmuste meeldetuletused"></button></div>
+          <div class="setting-row">
+            <div><strong>Märguanded</strong><small id="notificationPermissionStatus">Kontrollin telefoni teavituste luba...</small></div>
+            <button class="primary-button permission-button" id="notificationPermissionButton" type="button">Luba</button>
+          </div>
+          <div class="setting-row">
+            <div><strong>Uudiste ja sündmuste märguanded</strong><small>Need teavitused pole veel saadaval. Uudiseid ja sündmusi näeb rakenduses.</small></div>
+            <span class="setting-note">Hiljem</span>
+          </div>
+          <div class="setting-row">
+            <div><strong>Sündmuste meeldetuletused</strong><small id="eventReminderStatus">Luba meeldetuletuse lisamine sündmuse detailvaatest.</small></div>
+            <button class="toggle is-on" id="eventRemindersToggle" aria-label="Sündmuste meeldetuletused" aria-pressed="true"></button>
+          </div>
           <div class="setting-row"><div><strong>Tume kujundus</strong><small>Kasuta rakendust tumedates toonides</small></div><button class="toggle" id="darkModeToggle" aria-label="Tume kujundus"></button></div>
         </div>
       </section>

@@ -113,6 +113,9 @@ h1 em { color: var(--blue); font-style: normal; }
 .toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--white); transition: .25s ease; }
 .toggle.is-on { background: var(--blue); }
 .toggle.is-on::after { left: 21px; }
+.permission-button { flex: 0 0 auto; margin: 0; padding: 9px 13px; font-size: 11px; }
+.permission-button:disabled { opacity: .7; cursor: default; }
+.setting-note { flex: 0 0 auto; color: var(--muted); font-size: 11px; font-weight: 700; }
 
 .bottom-nav { position: fixed; z-index: 10; bottom: 0; width: min(100%, 520px); display: grid; grid-template-columns: repeat(4, 1fr); padding: 10px 10px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgba(255,255,255,.95); backdrop-filter: blur(12px); }
 .bottom-nav a { display: grid; justify-items: center; gap: 4px; color: var(--muted); font-size: 10px; font-weight: 600; }

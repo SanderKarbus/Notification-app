@@ -2,9 +2,10 @@ const detailContent = document.querySelector("#detailContent");
 let notices = [];
 let events = [];
 const RECENT_DAYS = 7;
-const notificationsStorageKey = "mulgi-app-notifications-enabled";
 const localReminderPlugin = window.capacitorLocalNotifications?.LocalNotifications;
 const reminderChannelId = "mulgi-event-reminders";
+const eventRemindersStorageKey = "mulgi-app-event-reminders-enabled";
+let eventRemindersEnabled = localStorage.getItem(eventRemindersStorageKey) !== "false";
 
 const startOfToday = () => {
   const today = new Date();
@@ -200,6 +201,10 @@ const scheduleReminder = async (event) => {
     showReminderMessage(event, "Selle sündmuse meeldetuletuse aeg on juba möödunud.", "Meeldetuletust ei lisatud");
     return;
   }
+  if (!eventRemindersEnabled) {
+    showReminderMessage(event, "Lülita sündmuste meeldetuletused seadetes sisse.", "Meeldetuletused on välja lülitatud");
+    return;
+  }
   if (!window.Capacitor?.isNativePlatform?.()) {
     showReminderMessage(event, "Päris teavitus töötab Androidi rakenduses.", "Demo: meeldetuletus lisatud");
     return;
@@ -211,9 +216,11 @@ const scheduleReminder = async (event) => {
   try {
     const permission = await localReminderPlugin.requestPermissions();
     if (permission.display !== "granted") {
+      setNotificationPermissionState(false, "Luba Androidi seadetes märguanded, et meeldetuletus saaks ilmuda.");
       showReminderMessage(event, "Luba Androidi seadetes märguanded, et meeldetuletus saaks ilmuda.", "Luba on vajalik");
       return;
     }
+    setNotificationPermissionState(true);
     await localReminderPlugin.createChannel({
       id: reminderChannelId,
       name: "Sündmuste meeldetuletused",
@@ -259,11 +266,15 @@ function showScreen() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-document.querySelectorAll(".toggle:not(#notificationsToggle)").forEach((toggle) => toggle.addEventListener("click", () => toggle.classList.toggle("is-on")));
 const darkModeToggle = document.querySelector("#darkModeToggle");
 const darkModeStorageKey = "mulgi-app-dark-mode";
-const notificationsToggle = document.querySelector("#notificationsToggle");
 const notificationCard = document.querySelector("#notificationCard");
+const notificationPermissionStatus = document.querySelector("#notificationPermissionStatus");
+const notificationPermissionButton = document.querySelector("#notificationPermissionButton");
+const eventRemindersToggle = document.querySelector("#eventRemindersToggle");
+const eventReminderStatus = document.querySelector("#eventReminderStatus");
+const nativeAppPlugin = window.Capacitor?.isNativePlatform?.() ? window.capacitorApp?.App : null;
+const isNativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
 
 const setDarkMode = (enabled) => {
   document.body.classList.toggle("dark-mode", enabled);
@@ -278,27 +289,92 @@ darkModeToggle.addEventListener("click", () => {
   localStorage.setItem(darkModeStorageKey, String(enabled));
 });
 
-const setNotificationsEnabled = (enabled) => {
-  notificationsToggle.classList.toggle("is-on", enabled);
-  notificationsToggle.setAttribute("aria-pressed", String(enabled));
+const setNotificationPermissionState = (enabled, statusMessage) => {
   notificationCard.hidden = enabled;
-  localStorage.setItem(notificationsStorageKey, String(enabled));
+  notificationPermissionStatus.textContent = statusMessage || (enabled
+    ? "Telefoni märguanded on lubatud."
+    : "Luba telefoni märguanded sündmuste meeldetuletusteks.");
+  notificationPermissionButton.textContent = enabled ? "Lubatud" : "Luba";
+  notificationPermissionButton.disabled = enabled;
 };
 
-setNotificationsEnabled(localStorage.getItem(notificationsStorageKey) === "true");
-document.querySelector("#enableNotifications").addEventListener("click", () => {
-  setNotificationsEnabled(true);
+const requestNotificationPermission = async () => {
+  if (!isNativeApp || !localReminderPlugin) {
+    setNotificationPermissionState(false, "Telefoni teavituste luba saab hallata Androidi rakenduses.");
+    return false;
+  }
+  try {
+    const permission = await localReminderPlugin.requestPermissions();
+    const enabled = permission.display === "granted";
+    setNotificationPermissionState(enabled, enabled
+      ? "Telefoni märguanded on lubatud."
+      : "Luba märguanded telefoni rakenduse seadetes.");
+    return enabled;
+  } catch (error) {
+    console.error("Teavituste loa küsimine ebaõnnestus:", error);
+    setNotificationPermissionState(false, "Teavituste luba ei saanud küsida. Proovi telefoni seadeid.");
+    return false;
+  }
+};
+
+const refreshNotificationPermission = async () => {
+  if (!isNativeApp || !localReminderPlugin) {
+    setNotificationPermissionState(false, "Telefoni teavituste luba saab hallata Androidi rakenduses.");
+    notificationPermissionButton.disabled = true;
+    return;
+  }
+  try {
+    const permission = await localReminderPlugin.areEnabled();
+    setNotificationPermissionState(permission.value);
+  } catch (error) {
+    console.error("Teavituste loa kontroll ebaõnnestus:", error);
+    setNotificationPermissionState(false, "Teavituste loa olekut ei saanud kontrollida.");
+  }
+};
+
+const cancelScheduledReminders = async () => {
+  if (!isNativeApp || !localReminderPlugin) return;
+  const { notifications } = await localReminderPlugin.getPending();
+  if (notifications.length > 0) {
+    await localReminderPlugin.cancel({ notifications: notifications.map(({ id }) => ({ id })) });
+  }
+};
+
+const setEventRemindersEnabled = (enabled) => {
+  eventRemindersEnabled = enabled;
+  eventRemindersToggle.classList.toggle("is-on", enabled);
+  eventRemindersToggle.setAttribute("aria-pressed", String(enabled));
+  eventReminderStatus.textContent = enabled
+    ? "Luba meeldetuletuse lisamine sündmuse detailvaatest."
+    : "Väljas; juba ajastatud meeldetuletused tühistatakse.";
+  localStorage.setItem(eventRemindersStorageKey, String(enabled));
+};
+
+setEventRemindersEnabled(eventRemindersEnabled);
+refreshNotificationPermission();
+notificationPermissionButton.addEventListener("click", requestNotificationPermission);
+document.querySelector("#enableNotifications").addEventListener("click", requestNotificationPermission);
+eventRemindersToggle.addEventListener("click", async () => {
+  const enabled = !eventRemindersEnabled;
+  setEventRemindersEnabled(enabled);
+  if (!enabled) {
+    try {
+      await cancelScheduledReminders();
+    } catch (error) {
+      console.error("Ajastatud meeldetuletuste tühistamine ebaõnnestus:", error);
+      eventReminderStatus.textContent = "Meeldetuletuste tühistamine ebaõnnestus. Proovi uuesti.";
+    }
+  }
 });
-notificationsToggle.addEventListener("click", () => {
-  setNotificationsEnabled(!notificationsToggle.classList.contains("is-on"));
-});
-const nativeAppPlugin = window.Capacitor?.isNativePlatform?.() ? window.capacitorApp?.App : null;
 nativeAppPlugin?.addListener("backButton", ({ canGoBack }) => {
   if (canGoBack) {
     window.history.back();
     return;
   }
   nativeAppPlugin.exitApp();
+});
+nativeAppPlugin?.addListener("appStateChange", ({ isActive }) => {
+  if (isActive) refreshNotificationPermission();
 });
 document.querySelectorAll("[data-filter]").forEach((button) => button.addEventListener("click", () => {
   document.querySelectorAll("[data-filter]").forEach((item) => item.classList.toggle("is-selected", item === button));
